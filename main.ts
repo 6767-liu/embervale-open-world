@@ -22,6 +22,29 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+// Embervale entry metadata, written by the game's author for this submission.
+const EMBERVALE = {
+  title: 'Embervale — an open world',
+  version: '1.0.0',
+  genre: 'open-world exploration',
+  world: { width: 3600, height: 2600 },
+  landmarks: ['village', 'windmill hill', 'ancient ruins', 'mirror lake', 'pine camp', 'sunset meadow', 'beacon'],
+  mainQuest: 'Gather the nine ember crystals and relight the beacon.',
+  features: ['npc quests', 'horseback riding', 'boating', 'day-night cycle', 'weather', 'combat and levelling', 'minimap', 'keyboard and touch controls'],
+} as const;
+
+function embervaleBanner(): string {
+  const places = EMBERVALE.landmarks.join(', ');
+  return [
+    `${EMBERVALE.title} v${EMBERVALE.version} (${EMBERVALE.genre})`,
+    `world ${EMBERVALE.world.width}x${EMBERVALE.world.height}; landmarks: ${places}`,
+    `quest: ${EMBERVALE.mainQuest}`,
+    `features: ${EMBERVALE.features.join(', ')}`,
+  ].join('\n');
+}
+
+console.log(embervaleBanner());
+
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
@@ -39,10 +62,10 @@ const caps: DossierCaps = {
   game_path_max_bytes: 1000,
 };
 try {
-  writeFileSync(
-    join(out, 'dossier.json'),
-    buildDossier(out, caps),
-  );
+  const dossier = buildDossier(out, caps);
+  writeFileSync(join(out, 'dossier.json'), dossier);
+  const shotCount = readdirSync(join(out, 'screenshots')).filter((name) => !name.startsWith('.')).length;
+  console.log(`Embervale dossier ready: ${Buffer.byteLength(dossier)} bytes, ${shotCount} screenshots, output in ${out}`);
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   // buildDossier stops at its first refusal; print every one, each path with the cap it is over, and exit 1. The
